@@ -58,7 +58,7 @@ export function SettingsPanel({ onClose, onDataChanged }: SettingsPanelProps) {
 
       <div className="settings-section">
         <h3>Data</h3>
-        <p className="settings-copy">Export or import clipboard, notes, todos, and settings.</p>
+        <p className="settings-copy">Export or import clipboard history, to-do tasks, scratchpad, and settings.</p>
         <div className="settings-actions">
           <button type="button" className="btn primary" onClick={handleExport} disabled={busy}>
             Export backup
@@ -100,7 +100,7 @@ export function SettingsPanel({ onClose, onDataChanged }: SettingsPanelProps) {
       <div className="settings-section">
         <h3>Keyboard shortcuts</h3>
         <ul className="shortcut-list">
-          <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch tabs</li>
+          <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch tabs (Clipboard / To-Do / Notepad)</li>
           <li><kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> Focus search</li>
           <li><kbd>D</kbd> Toggle dark mode</li>
           <li><kbd>?</kbd> Open settings</li>

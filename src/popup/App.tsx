@@ -5,15 +5,15 @@ import { useSettings } from '../hooks/useSettings'
 import { focusRef, useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 import { SearchBar } from './components/SearchBar'
 import { ClipboardTab } from './components/ClipboardTab'
-import { NotesTab } from './components/NotesTab'
 import { TodosTab } from './components/TodosTab'
+import { ScratchpadTab } from './components/ScratchpadTab'
 import { SettingsPanel } from './components/SettingsPanel'
 import '../styles/app.css'
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'clipboard', label: 'Clipboard', icon: '📋' },
-  { id: 'notes', label: 'Notes', icon: '📝' },
-  { id: 'todos', label: 'Todos', icon: '✅' },
+  { id: 'todos', label: 'To-Do', icon: '✅' },
+  { id: 'scratchpad', label: 'Notepad', icon: '📝' },
 ]
 
 export default function App() {
@@ -59,11 +59,15 @@ export default function App() {
     <div className={`app ${settings.darkMode ? 'dark' : ''}`}>
       <header className="header">
         <div className="header-top">
-          <h1 className="title">Productivity Hub</h1>
+          <div className="header-brand">
+            <span className="header-logo">⚡</span>
+            <h1 className="title">Productivity Hub</h1>
+          </div>
           <div className="header-actions">
             <button
               type="button"
               className={`btn-icon ${settingsOpen ? 'active' : ''}`}
+              id="settings-btn"
               onClick={() => setSettingsOpen((open) => !open)}
               aria-label="Settings and shortcuts"
               title="Settings (?)"
@@ -72,6 +76,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              id="darkmode-btn"
               className="btn-icon theme-toggle"
               onClick={() => void handleDarkMode()}
               aria-label={settings.darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -81,12 +86,14 @@ export default function App() {
             </button>
           </div>
         </div>
-        <SearchBar
-          ref={searchRef}
-          value={query}
-          onChange={setQuery}
-          placeholder={`Search ${activeTab}… ( / )`}
-        />
+        {activeTab !== 'scratchpad' && (
+          <SearchBar
+            ref={searchRef}
+            value={query}
+            onChange={setQuery}
+            placeholder={`Search ${activeTab === 'clipboard' ? 'clipboard' : 'tasks'}… ( / )`}
+          />
+        )}
       </header>
 
       {settingsOpen ? (
@@ -102,6 +109,7 @@ export default function App() {
                 key={tab.id}
                 type="button"
                 role="tab"
+                id={`tab-${tab.id}`}
                 aria-selected={activeTab === tab.id}
                 className={`tab ${activeTab === tab.id ? 'active' : ''}`}
                 onClick={() => switchTab(tab.id)}
@@ -117,8 +125,8 @@ export default function App() {
             {activeTab === 'clipboard' && (
               <ClipboardTab query={query} refreshToken={refreshToken} />
             )}
-            {activeTab === 'notes' && <NotesTab query={query} refreshToken={refreshToken} />}
             {activeTab === 'todos' && <TodosTab query={query} refreshToken={refreshToken} />}
+            {activeTab === 'scratchpad' && <ScratchpadTab />}
           </main>
         </>
       )}

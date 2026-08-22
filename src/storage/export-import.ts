@@ -1,14 +1,13 @@
 import type {
   ClipboardItem,
   ExportPayload,
-  Note,
   Settings,
   Todo,
 } from '../types'
 import { EXPORT_VERSION } from '../types'
 import { getAllClipboardItems, replaceAllClipboardItems } from './clipboard-db'
-import { getAllNotes, replaceAllNotes } from './notes'
 import { getAllTodos, replaceAllTodos } from './todos'
+import { getScratchpad, saveScratchpad } from './scratchpad'
 import { getSettings, saveSettings } from './settings'
 
 export type ImportMode = 'merge' | 'replace'
@@ -35,18 +34,6 @@ function isClipboardItem(value: unknown): value is ClipboardItem {
   )
 }
 
-function isNote(value: unknown): value is Note {
-  return (
-    isRecord(value) &&
-    typeof value.id === 'string' &&
-    typeof value.title === 'string' &&
-    typeof value.content === 'string' &&
-    typeof value.createdAt === 'number' &&
-    typeof value.updatedAt === 'number' &&
-    typeof value.pinned === 'boolean'
-  )
-}
-
 function isTodo(value: unknown): value is Todo {
   return (
     isRecord(value) &&
@@ -66,25 +53,30 @@ export function parseExportPayload(raw: unknown): ExportPayload {
   if (!isRecord(raw)) throw new Error('Invalid backup file')
 
   const clipboard = Array.isArray(raw.clipboard) ? raw.clipboard.filter(isClipboardItem) : []
-  const notes = Array.isArray(raw.notes) ? raw.notes.filter(isNote) : []
   const todos = Array.isArray(raw.todos) ? raw.todos.filter(isTodo) : []
+  const scratchpad =
+    isRecord(raw.scratchpad) && typeof raw.scratchpad.content === 'string'
+      ? (raw.scratchpad as { content: string }).content
+      : typeof raw.scratchpad === 'string'
+        ? raw.scratchpad
+        : ''
   const settings = isSettings(raw.settings) ? raw.settings : { darkMode: false }
 
   return {
     version: typeof raw.version === 'number' ? raw.version : EXPORT_VERSION,
     exportedAt: typeof raw.exportedAt === 'string' ? raw.exportedAt : new Date().toISOString(),
     clipboard,
-    notes,
     todos,
+    scratchpad,
     settings,
   }
 }
 
 export async function exportAllData(): Promise<ExportPayload> {
-  const [clipboard, notes, todos, settings] = await Promise.all([
+  const [clipboard, todos, pad, settings] = await Promise.all([
     getAllClipboardItems(),
-    getAllNotes(),
     getAllTodos(),
+    getScratchpad(),
     getSettings(),
   ])
 
@@ -92,8 +84,8 @@ export async function exportAllData(): Promise<ExportPayload> {
     version: EXPORT_VERSION,
     exportedAt: new Date().toISOString(),
     clipboard,
-    notes,
     todos,
+    scratchpad: pad.content,
     settings,
   }
 }
@@ -114,24 +106,30 @@ export async function importAllData(raw: unknown, mode: ImportMode): Promise<voi
   if (mode === 'replace') {
     await Promise.all([
       replaceAllClipboardItems(payload.clipboard),
-      replaceAllNotes(payload.notes),
       replaceAllTodos(payload.todos),
+      saveScratchpad(payload.scratchpad),
       saveSettings(payload.settings),
     ])
     return
   }
 
-  const [clipboard, notes, todos, settings] = await Promise.all([
+  const [clipboard, todos, settings] = await Promise.all([
     getAllClipboardItems(),
-    getAllNotes(),
     getAllTodos(),
     getSettings(),
   ])
 
   await Promise.all([
     replaceAllClipboardItems(mergeById(clipboard, payload.clipboard)),
-    replaceAllNotes(mergeById(notes, payload.notes)),
     replaceAllTodos(mergeById(todos, payload.todos)),
+    // Merge scratchpad: append imported content if non-empty
+    payload.scratchpad
+      ? getScratchpad().then((pad) =>
+          saveScratchpad(
+            pad.content ? `${pad.content}\n\n---\n\n${payload.scratchpad}` : payload.scratchpad,
+          ),
+        )
+      : Promise.resolve(),
     saveSettings({ ...settings, darkMode: payload.settings.darkMode }),
   ])
 }

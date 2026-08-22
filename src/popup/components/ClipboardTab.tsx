@@ -41,17 +41,31 @@ export function ClipboardTab({ query, refreshToken = 0 }: ClipboardTabProps) {
     setTimeout(() => setCopiedId(null), 1500)
   }
 
-  const handleCaptureCurrent = async () => {
-    try {
-      const text = await navigator.clipboard.readText()
-      if (!text.trim()) return
-      await addClipboardItem(text)
-      await load()
-    } catch {
-      // clipboard access denied
-    }
-  }
+  useEffect(() => {
+    let lastText = "";
 
+    const watchClipboard = async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+
+        if (
+          text.trim() &&
+          text !== lastText &&
+          !items.some(item => item.text === text)
+        ) {
+          lastText = text;
+          await addClipboardItem(text);
+          await load();
+        }
+      } catch {
+        // Permission denied or clipboard unavailable
+      }
+    };
+
+    const interval = setInterval(watchClipboard, 800);
+
+    return () => clearInterval(interval);
+  }, [items, load]);
   const handleDelete = async (id: string) => {
     await deleteClipboardItem(id)
     await load()
@@ -68,11 +82,7 @@ export function ClipboardTab({ query, refreshToken = 0 }: ClipboardTabProps) {
 
   return (
     <div className="tab-panel">
-      <div className="tab-actions">
-        <button type="button" className="btn secondary" onClick={handleCaptureCurrent}>
-          📋 Capture current clipboard
-        </button>
-      </div>
+
 
       {filtered.length === 0 ? (
         <div className="empty-state">

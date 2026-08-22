@@ -6,15 +6,6 @@ export interface ClipboardItem {
   sourceUrl?: string
 }
 
-export interface Note {
-  id: string
-  title: string
-  content: string
-  createdAt: number
-  updatedAt: number
-  pinned: boolean
-}
-
 export interface Todo {
   id: string
   text: string
@@ -23,20 +14,25 @@ export interface Todo {
   pinned: boolean
 }
 
+export interface Scratchpad {
+  content: string
+  updatedAt: number
+}
+
 export interface Settings {
   darkMode: boolean
 }
 
-export type TabId = 'clipboard' | 'notes' | 'todos'
+export type TabId = 'clipboard' | 'todos' | 'scratchpad'
 
-export const EXPORT_VERSION = 1
+export const EXPORT_VERSION = 2
 
 export interface ExportPayload {
   version: number
   exportedAt: string
   clipboard: ClipboardItem[]
-  notes: Note[]
   todos: Todo[]
+  scratchpad: string
   settings: Settings
 }
 

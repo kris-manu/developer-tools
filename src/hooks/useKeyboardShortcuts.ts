@@ -69,7 +69,7 @@ export function useKeyboardShortcuts({
 
       if (!typing && ['1', '2', '3'].includes(event.key)) {
         event.preventDefault()
-        const tabs: TabId[] = ['clipboard', 'notes', 'todos']
+        const tabs: TabId[] = ['clipboard', 'todos', 'scratchpad']
         onTab(tabs[Number(event.key) - 1])
       }
     }
